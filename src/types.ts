@@ -6,6 +6,7 @@ export type Env = {
   TURNSTILE_SECRET_KEY: string;
   RESEND_API_KEY: string;
   SETUP_SECRET: string;
+  ADMIN_SECRET_KEY: string;
 };
 
 export type Service = {

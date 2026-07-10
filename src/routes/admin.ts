@@ -14,6 +14,18 @@ import { SERVICES } from "../config";
 
 export const adminRoutes = new Hono<{ Bindings: Env }>();
 
+// ── Secret key check on all admin routes (except /setup) ─────────
+adminRoutes.use("*", async (c, next) => {
+  // Skip for setup endpoint (uses its own setupSecret)
+  if (c.req.path.endsWith("/setup")) return next();
+
+  const key = c.req.header("X-Admin-Key");
+  if (!key || key !== c.env.ADMIN_SECRET_KEY) {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  return next();
+});
+
 // ── One-time setup (create first admin) ──────────────────────────
 
 adminRoutes.post("/setup", async (c) => {
@@ -50,7 +62,6 @@ adminRoutes.post("/setup", async (c) => {
 
 adminRoutes.post(
   "/login",
-  rateLimit({ maxRequests: 5, windowSeconds: 900, keyPrefix: "admin-login" }),
   async (c) => {
     const body = await c.req.json<{ email: string; password: string }>();
 
@@ -96,11 +107,7 @@ adminRoutes.post(
 
 adminRoutes.post(
   "/forgot-password",
-  rateLimit({
-    maxRequests: 3,
-    windowSeconds: 900,
-    keyPrefix: "admin-forgot",
-  }),
+  rateLimit({ maxRequests: 5, windowSeconds: 300, keyPrefix: "admin-forgot" }),
   async (c) => {
     const body = await c.req.json<{ email: string }>();
     // Generic response — don't reveal if email exists
@@ -147,11 +154,7 @@ adminRoutes.post(
 
 adminRoutes.post(
   "/verify-otp",
-  rateLimit({
-    maxRequests: 5,
-    windowSeconds: 900,
-    keyPrefix: "admin-verify-otp",
-  }),
+  rateLimit({ maxRequests: 10, windowSeconds: 300, keyPrefix: "admin-verify-otp" }),
   async (c) => {
     const body = await c.req.json<{ email: string; code: string }>();
 
@@ -206,11 +209,7 @@ adminRoutes.post(
 
 adminRoutes.post(
   "/reset-password",
-  rateLimit({
-    maxRequests: 5,
-    windowSeconds: 900,
-    keyPrefix: "admin-reset",
-  }),
+  rateLimit({ maxRequests: 10, windowSeconds: 300, keyPrefix: "admin-reset" }),
   async (c) => {
     const body = await c.req.json<{
       resetToken: string;

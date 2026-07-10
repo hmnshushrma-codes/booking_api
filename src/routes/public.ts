@@ -90,7 +90,7 @@ publicRoutes.get(
 // POST /bookings — create a booking
 publicRoutes.post(
   "/bookings",
-  rateLimit({ maxRequests: 5, windowSeconds: 900, keyPrefix: "book" }),
+  rateLimit({ maxRequests: 10, windowSeconds: 600, keyPrefix: "book" }),
   async (c) => {
     const body = await c.req.json<{
       serviceId: string;
@@ -207,7 +207,7 @@ publicRoutes.post(
 // POST /waitlist — join waitlist for a fully-booked day
 publicRoutes.post(
   "/waitlist",
-  rateLimit({ maxRequests: 5, windowSeconds: 900, keyPrefix: "waitlist" }),
+  rateLimit({ maxRequests: 10, windowSeconds: 600, keyPrefix: "waitlist" }),
   async (c) => {
     const body = await c.req.json<{
       serviceId: string;
