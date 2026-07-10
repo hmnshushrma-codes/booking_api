@@ -1,0 +1,25 @@
+{
+  "name": "booking-api",
+  "version": "1.0.0",
+  "description": "Noir Salon Booking API — Hono + Cloudflare D1. Built by oye.nino.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create booking-db",
+    "db:migrate": "wrangler d1 execute booking-db --file=./schema.sql --remote",
+    "db:migrate:local": "wrangler d1 execute booking-db --file=./schema.sql --local",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "oyeNino",
+  "license": "MIT",
+  "dependencies": {
+    "hono": "^4.12.29"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260710.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.110.0"
+  }
+}

@@ -1,0 +1,32 @@
+# Copy this file to wrangler.toml and fill in your values
+# DO NOT commit wrangler.toml — it contains your database ID and account info
+
+name = "booking-api"
+main = "src/index.ts"
+compatibility_date = "2024-09-25"
+
+# Custom domain (set up in Cloudflare DNS)
+routes = [
+  { pattern = "api.book.yourdomain.com", custom_domain = true }
+]
+
+# D1 Database — create with: npx wrangler d1 create booking-db
+[[d1_databases]]
+binding = "DB"
+database_name = "booking-db"
+database_id = "<your-database-id-here>"
+
+# KV Namespace for rate limiting — create with: npx wrangler kv namespace create RATE_LIMIT_KV
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "<your-kv-namespace-id-here>"
+
+# Public environment variables (non-secret)
+[vars]
+ALLOWED_ORIGIN = "https://book.yourdomain.com"
+
+# Secrets (set via CLI, never in this file):
+# npx wrangler secret put JWT_SECRET
+# npx wrangler secret put TURNSTILE_SECRET_KEY
+# npx wrangler secret put RESEND_API_KEY
+# npx wrangler secret put SETUP_SECRET
