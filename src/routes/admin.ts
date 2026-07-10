@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { sign, verify } from "hono/jwt";
+import { setCookie, deleteCookie } from "hono/cookie";
 import type { Env, AdminRow, OtpRow, BookingRow } from "../types";
 import { hashPassword, verifyPassword, generateOtp } from "../utils/crypto";
 import { sendOtpEmail } from "../utils/email";
@@ -14,17 +15,23 @@ import { SERVICES } from "../config";
 
 export const adminRoutes = new Hono<{ Bindings: Env }>();
 
-// ── Secret key check on all admin routes (except /setup) ─────────
-adminRoutes.use("*", async (c, next) => {
-  // Skip for setup endpoint (uses its own setupSecret)
-  if (c.req.path.endsWith("/setup")) return next();
+// Helper: set JWT as HttpOnly cookie
+function setAuthCookie(c: any, token: string) {
+  const isLocal = c.env.ALLOWED_ORIGIN?.includes("localhost");
+  setCookie(c, "admin_token", token, {
+    httpOnly: true,
+    secure: !isLocal,
+    sameSite: isLocal ? "Lax" : "None",
+    path: "/",
+    maxAge: 86400, // 24 hours
+  });
+}
 
+// Helper: verify secret key
+function checkSecretKey(c: any): boolean {
   const key = c.req.header("X-Admin-Key");
-  if (!key || key !== c.env.ADMIN_SECRET_KEY) {
-    return c.json({ error: "Forbidden" }, 403);
-  }
-  return next();
-});
+  return !!key && key === c.env.ADMIN_SECRET_KEY;
+}
 
 // ── One-time setup (create first admin) ──────────────────────────
 
@@ -63,6 +70,11 @@ adminRoutes.post("/setup", async (c) => {
 adminRoutes.post(
   "/login",
   async (c) => {
+    // Secret key required only at login
+    if (!checkSecretKey(c)) {
+      return c.json({ error: "Invalid secret key" }, 403);
+    }
+
     const body = await c.req.json<{ email: string; password: string }>();
 
     if (!body.email || !body.password) {
@@ -96,12 +108,21 @@ adminRoutes.post(
       "HS256"
     );
 
+    // Set JWT as HttpOnly cookie
+    setAuthCookie(c, token);
+
     return c.json({
-      token,
       admin: { name: admin.name, email: admin.email },
     });
   }
 );
+
+// ── Logout (clear cookie) ────────────────────────────────────────
+
+adminRoutes.post("/logout", async (c) => {
+  deleteCookie(c, "admin_token", { path: "/" });
+  return c.json({ success: true });
+});
 
 // ── Forgot Password (send OTP) ──────────────────────────────────
 

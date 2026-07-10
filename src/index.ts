@@ -19,7 +19,8 @@ app.use(
       return "";
     },
     allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization", "X-Admin-Key"],
+    allowHeaders: ["Content-Type", "X-Admin-Key"],
+    credentials: true,
     maxAge: 86400,
   })
 );
